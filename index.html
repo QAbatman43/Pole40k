@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ваха 40к</title>
+  <link rel="stylesheet" href="https://v8.js-dos.com/latest/js-dos.css">
+  <script src="https://v8.js-dos.com/latest/js-dos.js"></script>
+  <style>
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #05070a;
+    }
+
+    body {
+      font-family: "Trebuchet MS", Verdana, sans-serif;
+    }
+
+    #dos {
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+    }
+
+  </style>
+</head>
+<body>
+  <div id="dos"></div>
+
+  <script>
+    const dosRoot = document.getElementById("dos");
+    const gameFiles = [
+      "OPENPOLE.EXE",
+      "POLE.LIB",
+      "POLE.FNT",
+      "POLE.OVL",
+    ];
+
+    async function loadGameFiles() {
+      const initFs = [];
+
+      for (const fileName of gameFiles) {
+        const response = await fetch(`./game/${fileName}`, { cache: "no-store" });
+
+        if (!response.ok) {
+          throw new Error(`Не удалось загрузить ${fileName}: HTTP ${response.status}`);
+        }
+
+        const buffer = await response.arrayBuffer();
+        initFs.push({
+          path: fileName,
+          contents: new Uint8Array(buffer),
+        });
+      }
+
+      return initFs;
+    }
+
+    async function boot() {
+      try {
+        const initFs = await loadGameFiles();
+
+        Dos(dosRoot, {
+          style: "none",
+          autoStart: true,
+          kiosk: true,
+          backend: "dosboxX",
+          backendLocked: true,
+          noCloud: true,
+          noNetworking: true,
+          noSideBar: true,
+          noSocialLinks: true,
+          layersOptions: {
+            optionControls: [],
+          },
+          dosboxConf: `
+[dosbox]
+memsize=16
+startbanner=false
+fastbioslogo=true
+
+[cpu]
+cycles=fixed 3000
+
+[mixer]
+rate=22050
+blocksize=2048
+prebuffer=25
+
+[autoexec]
+@echo off
+mount c .
+c:
+OPENPOLE.EXE
+          `,
+          initFs,
+        });
+      } catch (error) {
+        console.error("OpenPole boot error:", error);
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>
